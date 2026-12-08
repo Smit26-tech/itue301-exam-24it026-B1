@@ -1,109 +1,84 @@
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 
 const PARCEL_STATUSES = [
   'booked',
-  'picked_up',
-  'in_transit',
-  'out_for_delivery',
+  'in-transit',
+  'out-for-delivery',
   'delivered',
   'cancelled',
 ];
 
-const statusHistorySchema = new mongoose.Schema(
-  {
-    status: {
-      type: String,
-      enum: PARCEL_STATUSES,
-      required: true,
-    },
-    note: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    updatedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Customer',
-    },
-    updatedAt: {
-      type: Date,
-      default: Date.now,
-    },
-  },
-  { _id: false }
-);
+const SERVICE_TYPES = ['standard', 'express'];
 
-const parcelSchema = new mongoose.Schema(
-  {
-    trackingId: {
-      type: String,
-      required: true,
-      unique: true,
-      uppercase: true,
-      trim: true,
-    },
-    sender: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Customer',
-      required: true,
-    },
-    recipientName: {
-      type: String,
-      required: [true, 'Recipient name is required'],
-      trim: true,
-    },
-    recipientPhone: {
-      type: String,
-      required: [true, 'Recipient phone is required'],
-      trim: true,
-    },
-    recipientAddress: {
-      type: String,
-      required: [true, 'Recipient address is required'],
-      trim: true,
-    },
-    originHub: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Hub',
-      required: [true, 'Origin hub is required'],
-    },
-    destinationHub: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Hub',
-      required: [true, 'Destination hub is required'],
-    },
-    weightKg: {
-      type: Number,
-      required: [true, 'Weight is required'],
-      min: [0.1, 'Weight must be at least 0.1 kg'],
-    },
-    parcelType: {
-      type: String,
-      enum: ['standard', 'express', 'fragile', 'documents'],
-      default: 'standard',
-    },
-    price: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    status: {
-      type: String,
-      enum: PARCEL_STATUSES,
-      default: 'booked',
-    },
-    notes: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    history: {
-      type: [statusHistorySchema],
-      default: [],
+const parcelSchema = new mongoose.Schema({
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Customer',
+    required: [true, 'Customer ID is required'],
+  },
+  originHub: {
+    type: String,
+    required: [true, 'Origin hub is required'],
+    trim: true,
+  },
+  destinationCity: {
+    type: String,
+    required: [true, 'Destination city is required'],
+    trim: true,
+  },
+  weightKg: {
+    type: Number,
+    required: [true, 'Weight is required'],
+    validate: {
+      validator: (value) => typeof value === 'number' && value > 0,
+      message: 'weightKg must be greater than 0',
     },
   },
-  { timestamps: true }
-);
+  serviceType: {
+    type: String,
+    enum: {
+      values: SERVICE_TYPES,
+      message: 'serviceType must be standard or express',
+    },
+    default: 'standard',
+    required: [true, 'Service type is required'],
+  },
+  status: {
+    type: String,
+    enum: {
+      values: PARCEL_STATUSES,
+      message: 'Invalid parcel status',
+    },
+    default: 'booked',
+  },
+  charge: {
+    type: Number,
+    required: [true, 'Charge is required'],
+    min: [0, 'Charge cannot be negative'],
+  },
+  trackingId: {
+    type: String,
+    required: [true, 'Tracking ID is required'],
+    unique: true,
+    uppercase: true,
+    trim: true,
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+});
+
+parcelSchema.pre('validate', function () {
+  if (!this.trackingId) {
+    const randomPart = crypto.randomBytes(3).toString('hex').toUpperCase();
+    this.trackingId = `SP-${randomPart}`;
+  }
+});
+
+parcelSchema.index({ customerId: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Parcel', parcelSchema);
 module.exports.PARCEL_STATUSES = PARCEL_STATUSES;
+module.exports.SERVICE_TYPES = SERVICE_TYPES;

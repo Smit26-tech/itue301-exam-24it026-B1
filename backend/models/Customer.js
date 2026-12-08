@@ -23,18 +23,8 @@ const customerSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['customer', 'agent', 'admin'],
+      enum: ['customer', 'agent'],
       default: 'customer',
-    },
-    phone: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    address: {
-      type: String,
-      trim: true,
-      default: '',
     },
   },
   { timestamps: true }

@@ -1,7 +1,6 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const Customer = require('../models/Customer');
-const authGuard = require('../middleware/authGuard');
 
 const router = express.Router();
 
@@ -17,13 +16,11 @@ const sanitizeUser = (user) => ({
   name: user.name,
   email: user.email,
   role: user.role,
-  phone: user.phone,
-  address: user.address,
 });
 
-// POST /api/auth/register
+// 1. POST /api/v1/auth/register (Public)
 router.post('/register', async (req, res) => {
-  const { name, email, password, phone, address, role } = req.body;
+  const { name, email, password, role } = req.body;
 
   if (!name || !email || !password) {
     return res.status(400).json({ message: 'Name, email, and password are required' });
@@ -40,8 +37,6 @@ router.post('/register', async (req, res) => {
     name,
     email,
     password,
-    phone,
-    address,
     role: assignedRole,
   });
 
@@ -52,7 +47,7 @@ router.post('/register', async (req, res) => {
   });
 });
 
-// POST /api/auth/login
+// 2. POST /api/v1/auth/login (Public)
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
@@ -70,11 +65,6 @@ router.post('/login', async (req, res) => {
     token,
     user: sanitizeUser(user),
   });
-});
-
-// GET /api/auth/me
-router.get('/me', authGuard, (req, res) => {
-  res.json({ user: sanitizeUser(req.user) });
 });
 
 module.exports = router;

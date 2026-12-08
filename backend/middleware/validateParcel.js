@@ -1,46 +1,24 @@
-const mongoose = require('mongoose');
-
-const ALLOWED_TYPES = ['standard', 'express', 'fragile', 'documents'];
+const ALLOWED_SERVICES = ['standard', 'express'];
 
 const validateParcel = (req, res, next) => {
-  const {
-    recipientName,
-    recipientPhone,
-    recipientAddress,
-    originHub,
-    destinationHub,
-    weightKg,
-    parcelType,
-  } = req.body;
-
+  const { originHub, destinationCity, weightKg, serviceType } = req.body;
   const errors = [];
 
-  if (!recipientName || typeof recipientName !== 'string' || !recipientName.trim()) {
-    errors.push('recipientName is required');
+  if (!originHub || typeof originHub !== 'string' || !originHub.trim()) {
+    errors.push('originHub is required');
   }
-  if (!recipientPhone || typeof recipientPhone !== 'string' || !recipientPhone.trim()) {
-    errors.push('recipientPhone is required');
-  }
-  if (!recipientAddress || typeof recipientAddress !== 'string' || !recipientAddress.trim()) {
-    errors.push('recipientAddress is required');
-  }
-  if (!originHub || !mongoose.Types.ObjectId.isValid(originHub)) {
-    errors.push('Valid originHub ID is required');
-  }
-  if (!destinationHub || !mongoose.Types.ObjectId.isValid(destinationHub)) {
-    errors.push('Valid destinationHub ID is required');
-  }
-  if (originHub && destinationHub && originHub === destinationHub) {
-    errors.push('originHub and destinationHub must be different');
+
+  if (!destinationCity || typeof destinationCity !== 'string' || !destinationCity.trim()) {
+    errors.push('destinationCity is required');
   }
 
   const parsedWeight = Number(weightKg);
-  if (Number.isNaN(parsedWeight) || parsedWeight < 0.1) {
-    errors.push('weightKg must be a number of at least 0.1');
+  if (Number.isNaN(parsedWeight) || parsedWeight <= 0) {
+    errors.push('weightKg must be a number greater than 0');
   }
 
-  if (parcelType && !ALLOWED_TYPES.includes(parcelType)) {
-    errors.push(`parcelType must be one of: ${ALLOWED_TYPES.join(', ')}`);
+  if (serviceType && !ALLOWED_SERVICES.includes(serviceType)) {
+    errors.push('serviceType must be standard or express');
   }
 
   if (errors.length > 0) {

@@ -5,13 +5,7 @@ const hubSchema = new mongoose.Schema(
     name: {
       type: String,
       required: [true, 'Hub name is required'],
-      trim: true,
-    },
-    code: {
-      type: String,
-      required: [true, 'Hub code is required'],
       unique: true,
-      uppercase: true,
       trim: true,
     },
     city: {
@@ -24,12 +18,7 @@ const hubSchema = new mongoose.Schema(
       required: [true, 'Address is required'],
       trim: true,
     },
-    capacity: {
-      type: Number,
-      default: 500,
-      min: [1, 'Capacity must be at least 1'],
-    },
-    isActive: {
+    isOperational: {
       type: Boolean,
       default: true,
     },
