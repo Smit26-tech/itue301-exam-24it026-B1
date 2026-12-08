@@ -5,6 +5,7 @@ const connectDB = require('./config/db');
 const Hub = require('./models/Hub');
 const requestLogger = require('./middleware/requestLogger');
 const errorHandler = require('./middleware/errorHandler');
+const { registerNotificationListeners } = require('./listeners/notificationListener');
 
 const authRoutes = require('./routes/authRoutes');
 const hubRoutes = require('./routes/hubRoutes');
@@ -17,10 +18,14 @@ app.use(
   cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',
     credentials: true,
+    exposedHeaders: ['X-Cache'],
   })
 );
 app.use(express.json());
 app.use(requestLogger);
+
+// Event listeners
+registerNotificationListeners();
 
 // Health check
 app.get('/api/health', (req, res) => {
