@@ -1,11 +1,20 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 export default function BookParcelPage() {
   const [originHub, setOriginHub] = useState('Mumbai Hub');
   const [destinationCity, setDestinationCity] = useState('');
   const [weightKg, setWeightKg] = useState('1');
   const [serviceType, setServiceType] = useState('standard');
-  const [submittedMessage, setSubmittedMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [bookedTrackingId, setBookedTrackingId] = useState('');
+
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
 
   const numericWeight = parseFloat(weightKg);
   const standardCharge = numericWeight > 0 ? 50 + 20 * numericWeight : 0;
@@ -13,11 +22,49 @@ export default function BookParcelPage() {
     serviceType === 'express' ? standardCharge * 1.5 : standardCharge
   );
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    setSubmittedMessage(
-      `Demo parcel booked from ${originHub} to ${destinationCity} (${weightKg} kg, ${serviceType}) - Estimated Charge: Rs. ${estimatedCharge}`
-    );
+    setSubmitting(true);
+    setError('');
+    setBookedTrackingId('');
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/parcels`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          originHub,
+          destinationCity,
+          weightKg: Number(weightKg),
+          serviceType,
+          charge: estimatedCharge,
+        }),
+      });
+
+      if (response.status === 401) {
+        logout();
+        navigate('/');
+        return;
+      }
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || 'Failed to book parcel.');
+      }
+
+      const data = await response.json();
+      const trackingId =
+        data.trackingId || data.parcel?.trackingId || data.data?.trackingId || '';
+
+      setBookedTrackingId(trackingId);
+    } catch (err) {
+      setError(err.message || 'Failed to book parcel. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -25,7 +72,12 @@ export default function BookParcelPage() {
       <div className="form-card">
         <h2>Book Parcel</h2>
 
-        {submittedMessage && <p className="success-message">{submittedMessage}</p>}
+        {error && <p className="error-message">{error}</p>}
+        {bookedTrackingId && (
+          <p className="success-message">
+            Parcel booked successfully! Tracking ID: <strong>{bookedTrackingId}</strong>
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="form-stack">
           <div className="form-group">
@@ -83,8 +135,8 @@ export default function BookParcelPage() {
             <strong>Estimated Charge:</strong> Rs. {estimatedCharge}
           </div>
 
-          <button type="submit" className="btn btn-primary">
-            Book Parcel
+          <button type="submit" disabled={submitting} className="btn btn-primary">
+            {submitting ? 'Booking...' : 'Book Parcel'}
           </button>
         </form>
       </div>
