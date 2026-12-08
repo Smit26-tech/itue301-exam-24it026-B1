@@ -1,61 +1,20 @@
-
 # Dependencies
 node_modules/
-.pnp/
-.pnp.js
 
-# Environment variables and secrets
+# Environment variables
 .env
-.env.*
-!.env.example
+backend/.env
+frontend/.env
 
-# Build files
+# Build outputs
+frontend/dist/
 dist/
-build/
-.next/
-out/
 
 # Logs
-logs/
 *.log
 npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
 
-# Cache
-.cache/
-.parcel-cache/
-.eslintcache/
-
-# IDE and editor
-.vscode/
-.idea/
-*.swp
-
-# Operating system
+# OS / Editor
 .DS_Store
 Thumbs.db
-Desktop.ini
-
-# Testing
-coverage/
-
-# Temporary files
-*.tmp
-*.temp
-
-# Python (if applicable)
-__pycache__/
-*.py[cod]
-venv/
-.venv/
-
-# Jupyter Notebook
-.ipynb_checkpoints/
-
-# Database files
-*.sqlite
-*.db
-
-# Local configuration
-.env.local
+.vscode/
